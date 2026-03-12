@@ -111,7 +111,8 @@ subroutine REcoM_sms(n,Nn,state,thick,recipthick,SurfSR,sms,Temp, Sali_depth &
     PhyCalc, & ! [mmol/m3] Phytoplankton calcite
     DetCalc, & ! [mmol/m3] Detrital calcite
     FreeFe,  & ! [mmol/m3] Free iron
-    O2         ! [mmol/m3] Dissolved oxygen
+    O2       & ! [mmol/m3] Dissolved oxygen
+    DICremin   ! tracer for DIC remineralization (for tracking as diagnostic (added by Sina)
 
 ! Coccolithophore variables (conditionally used based on namelist)
 real(kind=8) :: &
@@ -429,7 +430,10 @@ real(kind=8) :: &
 
             DON = max(tiny, state(k, idon) + sms(k, idon))
             EOC = max(tiny, state(k, idoc) + sms(k, idoc))
-            DOCt= max(tiny, state(k,idoct) + sms(k, idoct)) ! R2OMIP
+            
+            if (useRivers) then
+                DOCt= max(tiny, state(k,idoct) + sms(k, idoct)) ! R2OMIP
+            end if
 
             !-----------------------------------------------------------------------
             ! SMALL PHYTOPLANKTON
@@ -3971,7 +3975,8 @@ real(kind=8) :: &
             !---------------------------------------------------------------------------
             ! Microbial degradation of dissolved organic carbon
             + rho_C1 * arrFunc * O2Func * EOC                     & ! Temperature and O2 dependent
-            + rho_C1t                   * DOCt                    & ! --> Remineralization of terrestrial DOC ! R2OMIP
+            + rho_C1t                   * DOCt * is_riverinput    & ! --> Remineralization of terrestrial DOC ! R2OMIP
+                    
             !---------------------------------------------------------------------------
             ! SOURCES: Zooplankton Respiration (increases DIC)
             !---------------------------------------------------------------------------
@@ -5037,11 +5042,13 @@ real(kind=8) :: &
             - rho_c1 * arrFunc * O2Func * EOC                              & ! Bacterial respiration
                                                                           ) * dt_b + sms(k,idoc)
 
-        ! R2OMIP - terrestrial DOC
-        sms(k,idoct) = (                                                   &
-            - rho_C1t                        * DOCt                        &
-                                                                          ) * dt_b + sms(k,idoct)
-
+         if (useRivers) then
+             ! R2OMIP - terrestrial DOC
+             sms(k,idoct) = (                                              &
+                 - rho_C1t                        * DOCt                   &
+                                                                           ) * dt_b + sms(k,idoct)
+         end if
+ 
         !===============================================================================
         ! 21. DIATOM NITROGEN (DiaN)
         !===============================================================================
@@ -5708,7 +5715,7 @@ real(kind=8) :: &
             ! SINKS: Heterotrophic Respiration and Remineralization
             !---------------------------------------------------------------------------
             - rho_C1 * arrFunc * O2Func * EOC                              & ! DOC remineralization
-            - rho_C1t                   * DOCt                             &
+            - rho_C1t                   * DOCt * is_riverinput             &
             - hetRespFlux                                                  & ! Mesozooplankton
             - Zoo2RespFlux * is_3zoo2det                                   & ! Macrozooplankton
             - MicZooRespFlux * is_3zoo2det                                 & ! Microzooplankton
@@ -7060,6 +7067,16 @@ real(kind=8) :: &
             endif ! Diags
 
         end do ! Main vertikal loop ends
+
+
+        !===============================================================================
+        ! 37. DIC remineralzation tracer to track remineralization as an diagnostics
+        !===============================================================================
+        !   idicremin       : Tracer for remineralization diagnostics (added by Sina)
+        sms(k,idicremin) = (                  &
+            + rho_c1 * arrFunc * O2Func * EOC &
+            ) * dt_b + sms(k,idicremin)
+
 
         !===============================================================================
         ! BENTHIC REMINERALIZATION

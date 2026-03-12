@@ -33,6 +33,8 @@ module recom_config
   Integer :: izoo2n  = 23, izoo2c   = 24, idetz2n    = 25,                   &
              idetz2c = 26, idetz2si = 27, idetz2calc = 28
 
+  Integer :: idicremin = 37 ! behind all other tracers (also cocco & 3zoo2det flags; added by Sina)
+
   ! Microzooplankton (third zooplankton group)
   integer :: imiczoon = 0   ! Microzooplankton Nitrogen (set below)
   integer :: imiczooc = 0   ! Microzooplankton Carbon (set below)
@@ -98,7 +100,7 @@ module recom_config
   Logical                :: use_REcoM            = .true.
   Logical                :: REcoM_restart        = .false.
 
-  Integer                :: bgc_num               = 36      ! NEW increased the number from 28 to 34 (added coccos and respiration) ! NEW 3Zoo changed from 31 to 33 ! added phaeocystis: changed from 33 to 36
+  Integer                :: bgc_num               = 37      ! Changed to 37 for idicremin tracer (by Sina) ! NEW increased the number from 28 to 34 (added coccos and respiration) ! NEW 3Zoo changed from 31 to 33 ! added phaeocystis: changed from 33 to 36
   integer                :: bgc_base_num          = 22      ! standard tracers
   Integer                :: diags3d_num           = 31      ! Number of diagnostic 3d tracers to be saved
   Real(kind=8)           :: VDet                  = 20.d0   ! Sinking velocity, constant through the water column and positive downwards
@@ -672,9 +674,10 @@ subroutine validate_recom_tracers(num_tracers, mype)
     ! Additional coccos: 6 tracers for coccos (1029-1031)
     ! Additional phaeocystis: 3 tracers (1032-1034)
     ! Additional microzoo: 2 tracers (1035-1036)
-    ! Total: 22 + 4 + 6 + 3 + 2 = 36 (actually 22 + 14 = 36)
+    ! Additional DICremin: 1 tracer (1037) (added by Sina)
+    ! Total: 22 + 4 + 6 + 3 + 2 +1 = 37 (actually 22 + 14 = 36)
     ! Plus DOC: +1 if useRivers
-    expected_bgc_num = 36 + doc_tracers
+    expected_bgc_num = 37 + doc_tracers
 
   else if (enable_coccos .and. .not. enable_3zoo2det) then
     ! ---------------------------------------------------------------------------
@@ -683,9 +686,10 @@ subroutine validate_recom_tracers(num_tracers, mype)
     ! Base: 22 tracers (1001-1022)
     ! Additional coccos: 3 tracers (1023-1025)
     ! Additional phaeocystis: 3 tracers (1026-1028)
+    ! Additional DICremin: 1 tracer (1037) (added by Sina)
     ! Total: 22 + 6 = 28
     ! Plus DOC: +1 if useRivers
-    expected_bgc_num = 28 + doc_tracers
+    expected_bgc_num = 29 + doc_tracers
 
   else if (enable_3zoo2det .and. .not. enable_coccos) then
     ! ---------------------------------------------------------------------------
@@ -695,17 +699,19 @@ subroutine validate_recom_tracers(num_tracers, mype)
     ! Additional zoo2: 2 tracers (1023-1024)
     ! Additional det2: 4 tracers (1025-1028)
     ! Additional microzoo: 2 tracers (1029-1030)
+    ! Additional DICremin: 1 tracer (1037) (added by Sina)
     ! Total: 22 + 8 = 30
     ! Plus DOC: +1 if useRivers
-    expected_bgc_num = 30 + doc_tracers
+    expected_bgc_num = 31 + doc_tracers
 
   else
     ! ---------------------------------------------------------------------------
     ! Configuration 1: Base model (2 phyto + 1 zoo + 1 detritus)
     ! ---------------------------------------------------------------------------
     ! Base: 22 tracers (1001-1022)
+    ! Additional DICremin: 1 tracer (1037) (added by Sina)
     ! Plus DOC: +1 if useRivers
-    expected_bgc_num = 22 + doc_tracers
+    expected_bgc_num = 23 + doc_tracers
 
   end if
 
@@ -748,7 +754,7 @@ subroutine validate_recom_tracers(num_tracers, mype)
     expected_tracer_ids(37) = 1035  ! Zoo3N
     expected_tracer_ids(38) = 1036  ! Zoo3C
     if (useRivers) then
-      expected_tracer_ids(39) = 1037  ! DOCt (terrestrial DOC)
+      expected_tracer_ids(40) = 1038  ! DOCt (terrestrial DOC)
     end if
 
   else if (enable_coccos .and. .not. enable_3zoo2det) then
@@ -760,7 +766,7 @@ subroutine validate_recom_tracers(num_tracers, mype)
     expected_tracer_ids(29) = 1027  ! PhaeoC
     expected_tracer_ids(30) = 1028  ! PhaeoChl
     if (useRivers) then
-      expected_tracer_ids(31) = 1029  ! DOCt (terrestrial DOC)
+      expected_tracer_ids(32) = 1029  ! DOCt (terrestrial DOC)
     end if
 
   else if (enable_3zoo2det .and. .not. enable_coccos) then
